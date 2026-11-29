@@ -2,6 +2,8 @@
 
 This spec turns `docs/intent.md` into requirements and a design. The intent says what and why; this says exactly how it behaves and looks. Where the two disagree, the intent wins, and this spec should be fixed.
 
+**Chosen design: mockup D** (`docs/mockups/d-dashboard.png` and `d-pipeline.png`). It is mockup C (top bar, bento dashboard, Won and Lost as drop zones beside the board) with a top-down sales funnel added to the dashboard. The mockups' figures are illustrative; the requirements below are what count.
+
 ## Concerns
 
 Each concern says what the problem is and what this spec decides. Change any decision you disagree with before building starts.
@@ -20,6 +22,9 @@ Each concern says what the problem is and what this spec decides. Change any dec
 12. **"$" and "money is always shown with its currency".** Everything is US dollars. Decision: show `$48,000`, and `$48k` where space is tight, such as chart axes and pipeline cards. A label on the dashboard says "All amounts in US dollars". If you want `USD` written out, it's a one-line formatting change.
 13. **Deal values are whole dollars.** Decision: values are whole dollars, with no cents, stored as integers. That matches how sales pipelines are usually tracked, and it avoids rounding errors.
 14. **Local time.** "Late", "overdue" and "today" all depend on the date. Decision: the frontend uses the computer's local date. The backend stores dates without times (`YYYY-MM-DD`) for close dates and follow-ups, and stores activity times as ISO timestamps.
+15. **Trend lines need history the app doesn't keep.** Mockup C showed trend lines on every headline tile, but the app doesn't record past values of the open pipeline or expected revenue. Decision: trend lines only where the data allows: Won this year (running total by month) and Win rate (by month). Open pipeline and Expected revenue show a small bar split by stage instead, as in mockup D.
+16. **Won and Lost as drop zones.** The intent said the board has a column for every stage. Mockup C, which you chose, shows Won and Lost as two drop zones beside the four open columns. Decision: follow the mockup, and the intent has been updated to match. A zone shows totals for this year and the three most recent deals, not every closed deal. The full list is in the Deals table.
+17. **Mockup C extras left out.** Mockup C had a search box in the top bar and a "Closing soonest" view of the board. The intent asks for neither, so mockup D drops them. Search stays in each table (R2.1).
 
 ## Requirements
 
@@ -50,7 +55,7 @@ Numbered so the plan and tests can refer to them. "Open" deals are those not at 
 - **R2.3** An "Add" button opens a form in a side panel. Each row has edit and delete actions. Clicking a row opens the record's page.
 - **R2.4** Organizations columns: Name, Industry, Website, Contacts (count), Open deals (count), Open value.
 - **R2.5** Contacts columns: Name, Organization, Job title, Email, Phone, Status. Above the table, a status filter with All, Lead, Qualified and Customer, each with its count.
-- **R2.6** Deals columns: Name, Organization, Contact, Stage, Value, Probability, Expected revenue, Close date. Late deals show a Raspberry "Late" badge next to the close date, and the date itself in Raspberry.
+- **R2.6** Deals columns: Name, Organization, Contact, Stage, Value, Probability, Expected revenue, Close date. Above the table, a stage filter with All, Open and each of the six stages. Late deals show a Raspberry "Late" badge next to the close date, and the date itself in Raspberry.
 - **R2.7** An empty search result says "No organizations match "acme"", with a button that clears the search.
 
 ### R3. Deleting
@@ -72,23 +77,28 @@ Numbered so the plan and tests can refer to them. "Open" deals are those not at 
 
 ### R5. Pipeline
 
-- **R5.1** Six columns in stage order. Each column header shows the stage name, the number of deals, the total value and the expected revenue.
-- **R5.2** Above the board: total value and expected revenue of all open deals.
-- **R5.3** Cards show the deal name, organization, value, close date and the contact's initials. Late cards show the Late badge. A card links to the deal's page.
+- **R5.1** Four columns for the open stages, in order, then Won and Lost as two drop zones stacked on the right. Each column header is filled with its stage color and shows the stage name, the number of deals, the stage's probability, the total value and the expected revenue.
+- **R5.2** Beside the page title: open value, expected revenue, and late deals (count and value) across all open deals.
+- **R5.3** Cards show the deal name and value on the first line, the organization and close date on the second, and the contact's initials and name on the third. Late cards have a light Raspberry tint, the close date in Raspberry and a "Late 8 days" badge. A card links to the deal's page.
 - **R5.4** Dragging a card to another column changes its stage (R1.4, R1.5, R1.7). Dragging within a column changes its order. The drop position is kept exactly, and it survives a refresh and a restart.
 - **R5.5** Totals update immediately on drop (an optimistic update). If the save fails, the card returns to where it was and a message says the change wasn't saved.
-- **R5.6** Each column has an "Add deal" button at its foot that opens the deal form with that stage preset. The new deal goes to the bottom of the column.
+- **R5.6** Each open column has an "Add deal to Proposal" button at its foot that opens the deal form with that stage preset. The new deal goes to the bottom of the column.
 - **R5.7** Cards in a column are ordered by `position`. Positions are numbers, and a dropped card takes a value between its neighbours, so only the moved card is saved.
-- **R5.8** Won and Lost columns show their deals too. They are excluded from the open totals in R5.2, and their own column totals are shown in muted text.
+- **R5.8** The Won zone (Sea Green) and the Lost zone (Raspberry tint) each show the number and value of deals closed at that stage this year, and the three most recently closed deals with their values. A "Drop a card here to mark it won" target sits at the foot of each. Dropping a card there closes the deal (R1.5), and it leaves the board's open columns and open totals. Clicking a closed deal opens its page. Clicking the zone's title opens the Deals table filtered to that stage.
+- **R5.9** A closed deal goes back on the board by changing its stage on its page or in the Deals table. It then goes to the bottom of that column.
 
 ### R6. Dashboard
 
-- **R6.1 Headline figures** in a row of tiles: Open pipeline (total value of open deals), Expected revenue (sum over open deals), Won this year (revenue from deals won this calendar year, with the count), and Win rate this year (won divided by won plus lost, by count, for deals closed this year).
-- **R6.2 Revenue won by month**: a line chart from January to the current month, with this year's revenue as the main line and last year's same months as a faint comparison line.
-- **R6.3 Deals won by month**: a bar chart over the same months, the count of deals won each month.
-- **R6.4 Pipeline funnel**: one horizontal bar per open stage plus Won, its length the value that reached that stage (concern 11), labelled with the value and the deal count, in stage colors.
-- **R6.5 Open pipeline by stage**: a stacked bar showing how the open value splits across the four open stages, with expected revenue beside each stage.
-- **R6.6 Follow-ups**: undone follow-ups, overdue first (in Raspberry, with days overdue), then due in the next 14 days, each with the related contact or deal, its description and a done checkbox. Ticking it marks the activity done and removes it from the list.
+- **R6.1 Headline figures** in four tiles (concern 15):
+  - **Expected revenue** (sum over open deals), on a Midnight tile so it stands out, with a small bar showing how it splits by stage and a note such as "48% of the open pipeline".
+  - **Open pipeline** (total value of open deals), with a small bar split by stage and "12 open deals, 3 late".
+  - **Won this year** (revenue from deals won this calendar year), with a trend line of the running total by month and the change on the same months of last year.
+  - **Win rate this year** (won divided by won plus lost, by count, for deals closed this year), with a trend line by month and last year's rate.
+- **R6.2 Open pipeline band**: a full-width row of arrow-shaped panels, one per open stage in stage colors and a last one for Won. Each shows the deal count, the value, and the expected revenue at the stage's probability. The Won panel shows the value and count won this year.
+- **R6.3 Sales funnel**: a vertical funnel read top to bottom, from New at the widest down through Qualified, Proposal and Negotiation to Won at the narrowest. Each layer is a trapezoid in its stage color, labelled inside with the stage name and the value that reached it (concern 11). To its right are the number of deals and the share that moved on to the next stage, such as "86% move on", with "82% won" on Negotiation. Under the funnel, a line gives the overall share of deals that started at New and were won. Lost deals count in each stage they reached but not in Won.
+- **R6.4 Revenue won by month**: a line chart from January to the current month. This year is a Midnight line with points, and the same months of last year are a Marigold line. The highest month is labelled.
+- **R6.5 Deals closed by month**: a grouped bar chart over the same months, with won deals in Sea Green and lost deals in Raspberry, by count.
+- **R6.6 Follow-ups**: a table of undone follow-ups with tabs for Overdue, This week and Next week, each tab showing its count. Overdue is the default tab when it has any. Columns: a done checkbox, the task, the related contact or deal, the type, and the due date (overdue ones in Raspberry with days late). Ticking the box marks the activity done and removes the row.
 - **R6.7 Recent activity**: the 10 latest activities and stage changes across everything, each linking to its record.
 - **R6.8** All figures come from the database each time the dashboard loads, so a deal marked won, or a new follow-up, shows the next time the dashboard is opened.
 
@@ -110,9 +120,9 @@ Numbered so the plan and tests can refer to them. "Open" deals are those not at 
 
 ### Layout
 
-A fixed left sidebar, 232px wide, on the page background, with the Accountable wordmark at the top (Instrument Sans, bold, Midnight) and the five sections below: Dashboard, Pipeline, Deals, Contacts, Organizations, each with an icon. The current section shows on a white pill with Midnight text and a small Sea Green dot. "All amounts in US dollars" sits in small muted text at the foot of the sidebar.
+Content is centred, up to 1440px wide, with 24px side margins. At the top sits a top bar: a floating white panel with rounded corners (not a line across the page). It holds the Accountable wordmark (Instrument Sans, bold, Midnight, after a small mark of three rising bars in Marigold, Coral and Sea Green), then the five sections as text tabs: Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is a Midnight pill with white text. "All amounts in US dollars" sits on the right in small muted text.
 
-The main area has a page header: the title (28px, semibold), a one-line count or subtitle in muted text, and the primary action on the right ("Add deal"). Below it sits the content, in white panels with 16px rounded corners and no outline, separated by 24px gaps on the `#F0F4F5` background. Panels lift with a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`), never a border. It's designed for screens 1280px wide and up, and works down to 1024px.
+Below the top bar is the page header: the title (28px, semibold), then a subtitle or key figures, and the primary action on the right ("Add deal"). Below that sits the content, in white panels with 16px rounded corners and no outline, separated by 16px gaps on the `#F0F4F5` background. Panels lift with a very soft shadow (`0 1px 2px rgba(7,59,76,0.06)`), never a border. It's designed for screens 1280px wide and up, and works down to 1024px.
 
 There are no single edge borders on panels and no line across the top of the page. Table rows are separated by spacing and a faint row tint on hover, not by rules.
 
@@ -135,7 +145,7 @@ There are no single edge borders on panels and no line across the top of the pag
 
 Each stage color also has a tint at about 14% strength for column backgrounds and badges. The tokens sit on `:root`, so a dark theme can override them later.
 
-Type: Instrument Sans for everything. Body text is 14px, table text 14px, labels 12px semibold. JetBrains Mono, with tabular figures, is for every number (money, counts, percentages, dates in tables). Instrument Serif is used once, for the dashboard greeting line ("Here's where sales stand today", in italic, 18px), and nowhere else.
+Type: Instrument Sans for everything. Body text is 14px, table text 14px, labels 12px semibold. JetBrains Mono, with tabular figures, is for every number (money, counts, percentages, dates in tables). Instrument Serif is used once, for the dashboard greeting line ("Here's where sales stand today", in italic, 20px), and nowhere else.
 
 ### Components
 
@@ -145,17 +155,19 @@ Type: Instrument Sans for everything. Body text is 14px, table text 14px, labels
 - **Confirmations**: a centred modal with the plain-English consequence from R3.1, plus Cancel and a Raspberry "Delete" button.
 - **Tables**: a white panel with a search field and filters in its top row, sticky headings in 12px semibold muted capitals, 48px rows, and actions (edit, delete icons) that appear on row hover and on keyboard focus.
 - **Timeline**: a vertical list with a type icon in a tinted circle (note, call, email, stage change), the description, and the time on the right in mono. Stage changes use the destination stage's color.
-- **Pipeline board**: columns 280px wide in their stage tint at very low strength, scrolling sideways if the window is narrow. The header shows the stage dot, name, count, and value over expected revenue in mono. Cards are white, with 12px corners and a soft shadow that deepens while dragging. A drop indicator line shows where the card will land.
+- **Pipeline board**: four equal open columns and a 168px column for the Won and Lost zones. Each open column is a white panel whose header block is filled with the stage color (Midnight text, or white on Cerulean). Cards sit inside on the page-background grey, with 10px corners. A dragged card turns white, tilts slightly and casts a deeper shadow, and a gap opens where it will land.
 
 ### Dashboard composition
 
-1. The greeting line in Instrument Serif, with today's date.
-2. Four headline tiles in a row. Each has a label, the figure large in JetBrains Mono, and a small note underneath, such as "12 deals" or "vs 31% last year".
-3. A row with Revenue won by month (line chart, 2/3 width, Sea Green line with a soft area fill underneath, and last year as a dashed muted line) and Deals won by month (bar chart, 1/3 width, Cerulean bars).
-4. A row with the Pipeline funnel (1/2 width; centred bars that narrow by stage, in stage colors, with value and count labels) and Open pipeline by stage (1/2 width; one stacked horizontal bar with a legend table under it showing each stage's value and expected revenue).
-5. A row with Follow-ups (1/2 width) and Recent activity (1/2 width).
+On a 12-column grid, as in `docs/mockups/d-dashboard.png`:
 
-Charts use the stage and brand colors only, light gridlines on the y axis only, mono axis labels, and a tooltip on hover with exact amounts. The area fill under the line is the only gradient on the page.
+1. The title "Dashboard" with the greeting "Here's where sales stand today" beside it, in Instrument Serif italic.
+2. Four headline tiles, 3 columns each (R6.1). Each has a label, the figure large in JetBrains Mono, its small bar or trend line, and a note.
+3. The open pipeline band, full width (R6.2).
+4. The sales funnel, 4 columns wide and two rows tall (R6.3). Beside it, 8 columns wide, Revenue won by month (R6.4) sits above Deals closed by month (R6.5).
+5. Follow-ups, 7 columns (R6.6), and Recent activity, 5 columns (R6.7).
+
+Charts use the stage and brand colors only, light gridlines on the y axis only, mono axis labels, and a tooltip on hover with exact amounts. There are no gradient fills on the dashboard.
 
 ### Empty and error states
 
